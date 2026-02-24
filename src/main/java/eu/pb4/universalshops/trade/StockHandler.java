@@ -9,6 +9,8 @@ import eu.pb4.universalshops.other.USUtil;
 import eu.pb4.universalshops.other.TextUtil;
 import eu.pb4.universalshops.registry.TradeShopBlockEntity;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.level.block.ShulkerBoxBlock;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.enchantment.Enchantment;
 import org.jetbrains.annotations.Nullable;
 
@@ -32,6 +34,28 @@ public abstract class StockHandler extends GenericHandler {
     }
 
     public static void init() {
+    }
+
+    protected static ItemStack resolveShulkerBoxIcon(ItemStack stack) {
+        if (stack.isEmpty()) return stack;
+        if (!(stack.getItem() instanceof BlockItem bi) || !(bi.getBlock() instanceof ShulkerBoxBlock)) return stack;
+
+        var contents = stack.get(DataComponents.CONTAINER);
+        if (contents == null) return stack;
+
+        var nonEmpty = new ArrayList<ItemStack>();
+        contents.nonEmptyItems().forEach(nonEmpty::add);
+
+        if (nonEmpty.size() != 27) return stack;
+
+        ItemStack reference = nonEmpty.get(0);
+        for (int i = 1; i < nonEmpty.size(); i++) {
+            var slot = nonEmpty.get(i);
+            if (!ItemStack.isSameItemSameComponents(reference, slot) || reference.getCount() != slot.getCount()) {
+                return stack;
+            }
+        }
+        return reference.copy();
     }
 
     public abstract void openTradeGui(ServerPlayer player);
@@ -166,7 +190,7 @@ public abstract class StockHandler extends GenericHandler {
 
         @Override
         public ItemStack icon() {
-            return this.value.copy();
+            return resolveShulkerBoxIcon(this.value.copy());
         }
 
         @Override
@@ -267,7 +291,7 @@ public abstract class StockHandler extends GenericHandler {
                     }
                 }
 
-                return list.get((int) ((this.shop.getLevel().getGameTime() / 32) % list.size())).copy();
+                return resolveShulkerBoxIcon(list.get((int) ((this.shop.getLevel().getGameTime() / 32) % list.size())).copy());
             }
 
         }
