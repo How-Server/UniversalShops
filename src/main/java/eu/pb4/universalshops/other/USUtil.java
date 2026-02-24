@@ -81,7 +81,7 @@ public class USUtil {
     }
 
     public static Component asText(ItemStack value) {
-        return value.getCount() == 1 ? value.getHoverName() : Component.empty().append(value.getHoverName()).append(" × " + value.getCount());
+        return value.getCount() == 1 ? Component.empty().append(value.getHoverName()) : Component.empty().append(value.getHoverName()).append(" × " + value.getCount());
     }
 
     public static SimpleContainer copyInventory(Container input) {
