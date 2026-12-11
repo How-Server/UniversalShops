@@ -46,7 +46,7 @@ public abstract class StockHandler extends GenericHandler {
         if (contents == null) return stack;
 
         var nonEmpty = new ArrayList<ItemStack>();
-        contents.nonEmptyItems().forEach(nonEmpty::add);
+        contents.nonEmptyItemCopyStream().forEach(nonEmpty::add);
 
         if (nonEmpty.size() != 27) return stack;
 
