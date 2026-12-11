@@ -5,13 +5,16 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import eu.pb4.polymer.core.api.block.PolymerHeadBlock;
 import net.fabricmc.fabric.api.block.BlockAttackInteractionAware;
+import net.fabricmc.fabric.api.networking.v1.context.PacketContext;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -28,20 +31,26 @@ import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
-import xyz.nucleoid.packettweaker.PacketContext;
 
 public class TradeShopBlock extends BaseEntityBlock implements PolymerHeadBlock, BlockAttackInteractionAware {
     public static Property<Direction> ATTACHED = EnumProperty.create("attachment", Direction.class, (x) -> x != Direction.UP);
     public final boolean isAdmin;
 
-    public static final MapCodec<TradeShopBlock> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
-            Codec.BOOL.fieldOf("is_admin").forGetter(x -> x.isAdmin),
-            propertiesCodec()
-    ).apply(instance, TradeShopBlock::new));
-
     protected TradeShopBlock(boolean isAdmin, Properties settings) {
         super(settings);
         this.isAdmin = isAdmin;
+    }
+
+    @Override
+    public void setPlacedBy(Level level, BlockPos pos, BlockState state, @org.jspecify.annotations.Nullable LivingEntity by, ItemStack itemStack) {
+        super.setPlacedBy(level, pos, state, by, itemStack);
+
+        if (level.getBlockEntity(pos) instanceof TradeShopBlockEntity shop) {
+            if (by instanceof ServerPlayer serverPlayer) {
+                shop.owner = serverPlayer.nameAndId();
+                shop.openSettings(serverPlayer);
+            }
+        }
     }
 
     @Override
@@ -126,10 +135,5 @@ public class TradeShopBlock extends BaseEntityBlock implements PolymerHeadBlock,
         }
 
         return true;
-    }
-
-    @Override
-    protected MapCodec<? extends BaseEntityBlock> codec() {
-        return CODEC;
     }
 }
